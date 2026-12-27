@@ -2,13 +2,20 @@ services:
   mongo:
     image: mongo:8
     # Transactions need a replica set, so this runs as a one-node set.
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    command: ['--replSet', 'rs0', '--bind_ip_all']
     ports:
-      - "127.0.0.1:27018:27017"
+      - '127.0.0.1:27018:27017'
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "try { if (!db.hello().isWritablePrimary) quit(1) } catch (e) { quit(1) }"]
+      test:
+        [
+          'CMD',
+          'mongosh',
+          '--quiet',
+          '--eval',
+          'try { if (!db.hello().isWritablePrimary) quit(1) } catch (e) { quit(1) }',
+        ]
       interval: 5s
       timeout: 10s
       retries: 20
@@ -18,9 +25,35 @@ services:
     restart: on-failure
     command:
       - mongosh
-      - "mongodb://mongo:27017/?directConnection=true"
+      - 'mongodb://mongo:27017/?directConnection=true'
       - --quiet
       - --eval
       - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }"
+
+  # The whole console: docker compose --profile app up --build
+  seed:
+    profiles: [app]
+    build: ./api
+    command: ['node', 'dist/seed.js', '--if-empty']
+    env_file: ./api/.env
+    environment: &api-env
+      MONGODB_URI: mongodb://mongo:27017/bymap?directConnection=true
+      PORT: '3000'
+    depends_on:
+      mongo: { condition: service_healthy }
+  api:
+    profiles: [app]
+    build: ./api
+    env_file: ./api/.env
+    environment: *api-env
+    depends_on:
+      seed: { condition: service_completed_successfully }
+  web:
+    profiles: [app]
+    build: ./web
+    ports:
+      - '127.0.0.1:4200:80'
+    depends_on: [api]
+
 volumes:
   mongo-data:

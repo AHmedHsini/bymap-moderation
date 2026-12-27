@@ -1,5 +1,6 @@
 /**
- * Fills the database with synthetic data. It DELETES the current database first.
+ * Fills the database with synthetic data. It DELETES the current database first,
+ * unless it is run with --if-empty and data is already there.
  * The random generator has a fixed seed: every run gives the same data set,
  * with dates relative to now.
  */
@@ -193,6 +194,12 @@ const auditLogs = cases.map(({ post, own, decidedAt }) => {
 });
 
 await connectDb();
+// Used by Docker Compose, so that restarting keeps the data.
+if (process.argv.includes('--if-empty') && (await Staff.exists({}))) {
+  console.log('The database already has data: nothing changed.');
+  await disconnectDb();
+  process.exit(0);
+}
 await mongoose.connection.dropDatabase();
 for (const model of Object.values(mongoose.models)) await model.createIndexes();
 await Staff.insertMany(staff);

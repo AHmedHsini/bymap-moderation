@@ -8,7 +8,35 @@ API Node.js / Express, base MongoDB, interface Angular, le tout en TypeScript.
 
 ## Installation et lancement
 
-Il faut [Node.js](https://nodejs.org) 26 (ou 24.15 et plus) et [Docker](https://www.docker.com) avec Docker Compose. Les ports 3000, 4200 et 27018 doivent être libres.
+### Avec Docker (le plus simple)
+
+Il faut [Docker](https://www.docker.com) avec Docker Compose. Les ports 4200 et 27018 doivent être libres.
+
+**1. Configurer.** À la racine du projet :
+
+```sh
+cp api/.env.example api/.env
+```
+
+Ouvrir `api/.env` et remplir les trois valeurs vides :
+
+| Variable                  | Valeur                                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`              | 32 caractères au moins, par exemple le résultat de `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `SEED_ADMIN_PASSWORD`     | mot de passe du compte administrateur, 8 caractères au moins                                                                  |
+| `SEED_MODERATOR_PASSWORD` | mot de passe du compte modérateur, 8 caractères au moins                                                                      |
+
+**2. Tout lancer :**
+
+```sh
+docker compose --profile app up --build
+```
+
+La console est sur <http://localhost:4200>. La base est remplie au premier lancement, puis conservée. Pour tout arrêter et effacer les données : `docker compose --profile app down -v`.
+
+### Sans Docker pour le code (développement)
+
+Il faut [Node.js](https://nodejs.org) 26 (ou 24.15 et plus), et Docker pour MongoDB. Les ports 3000, 4200 et 27018 doivent être libres : arrêter d'abord la version Docker complète.
 
 **1. Démarrer MongoDB**, à la racine du projet :
 
@@ -21,16 +49,10 @@ docker compose up -d
 ```sh
 cd api
 npm ci
-cp .env.example .env
+cp .env.example .env   # si le fichier n'existe pas déjà
 ```
 
-Ouvrir `api/.env` et remplir les trois valeurs vides :
-
-| Variable                  | Valeur                                                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`              | 32 caractères au moins, par exemple le résultat de `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `SEED_ADMIN_PASSWORD`     | mot de passe du compte administrateur, 8 caractères au moins                                                                  |
-| `SEED_MODERATOR_PASSWORD` | mot de passe du compte modérateur, 8 caractères au moins                                                                      |
+Remplir `api/.env` comme indiqué plus haut.
 
 **3. Créer les données de démonstration et lancer l'API**, toujours dans `api` :
 
@@ -176,7 +198,8 @@ Le script de génération crée 3 villes, 10 zones, 50 utilisateurs, 200 publica
 - Le compteur d'échecs de connexion est en mémoire : il repart de zéro au redémarrage de l'API.
 - Le décalage horaire de Tunis est fixé à UTC+1, sans heure d'été.
 - L'interface a peu de tests automatisés, et aucun test de bout en bout.
-- Docker Compose ne lance que MongoDB, et le projet n'est pas préparé pour une mise en production (HTTPS, sauvegardes, supervision).
+- Derrière un proxy, dont celui de Docker Compose, toutes les connexions viennent de la même adresse et partagent ce compteur.
+- Le projet n'est pas préparé pour une mise en production (HTTPS, sauvegardes, supervision).
 
 ## Usage de l'IA
 
